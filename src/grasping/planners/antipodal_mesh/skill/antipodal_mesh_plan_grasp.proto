@@ -18,6 +18,7 @@ package omts.skills;
 
 import "intrinsic/assets/proto/field_metadata.proto";
 import "intrinsic/assets/proto/v1/resolved_dependency.proto";
+import "src/grasping/gripper_model.proto";
 
 // Plans a top-down parallel-jaw grasp on a workpiece's visual mesh and
 // writes it to two frames on root, creating them if missing. Each candidate is
@@ -50,13 +51,10 @@ message AntipodalMeshPlanGraspParams {
     requires: "grpc://intrinsic_proto.motion_planning.v1.MotionPlannerService",
     skill_annotations: { always_provide_connection_info: true }
   }];
-  // Required gripper jaw geometry: the closed and open finger pad gap.
-  optional double jaw_min_width_m = 12;
-  optional double jaw_max_width_m = 13;
-  // Distance along the tool z axis from `tool_frame` to the finger pads.
-  optional double jaw_contact_depth_m = 14;
+  // Geometry of the parallel-jaw gripper, from the cell's `gripper.model`.
+  omts.grasping.ParallelJawGripper gripper = 12;
   // Smallest height between a contact and the workpiece's top or bottom.
-  optional double contact_edge_margin_m = 15;
+  optional double contact_edge_margin_m = 13;
 }
 
 message AntipodalMeshPlanGraspResult {
