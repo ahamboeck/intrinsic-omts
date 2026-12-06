@@ -125,6 +125,26 @@ Set both variables once, then run the steps below in the same shell.
      --grasp_planner=antipodal_mesh
    ```
 
+## Using a scanned mesh
+
+Scans are saved by `omts-bench export-workpiece` as
+`models/<workpiece>/<workpiece>_scan_<name>.glb`, in the CAD frame. They are
+git-ignored, and `<workpiece>.glb` is never changed.
+
+Add `--//models/$WORKPIECE:mesh=//models/$WORKPIECE:${WORKPIECE}_scan_<name>` to
+the step-2 deploy command, before `--`, and rerun the pose-estimator
+registration and `inctl asset install`. Without the flag the CAD is used.
+
+Example for `banana_scan_trellis2`:
+
+```bash
+bazel run //:omts_solution -c opt \
+  --//:setup=lab_bb_01 --//:workpiece=banana \
+  --//models/banana:mesh=//models/banana:banana_scan_trellis2 -- \
+  --address=localhost:17080 \
+  --operation_mode=sim
+```
+
 ## Limits
 
 - Only the Hand-E is modeled (`configs/common/grippers.yaml`).
