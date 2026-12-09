@@ -167,7 +167,6 @@ class CuboidCenterAdapterTest(absltest.TestCase):
     )
     self.assertFalse(planner.execution.open_before_planning)
     self.assertIs(planner.execution.approach, Approach.TOUCHDOWN)
-    self.assertFalse(planner.execution.replan_at_unload)
     self.assertFalse(planner.simulation_only)
 
   def test_builds_the_script_task_from_the_cell_config(self) -> None:

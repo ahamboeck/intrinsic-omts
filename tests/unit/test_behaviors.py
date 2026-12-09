@@ -61,11 +61,9 @@ from src.hardware.vision import OrbbecVision, VisionInterface
 
 _FAKE_PLANNER_TASK_NAME = "Fake Plan Grasp"
 
-# How the antipodal mesh planner is executed: exact contacts, re-planned at
-# the unload.
-_REGRASP = GraspExecution(
-  open_before_planning=True, approach=Approach.DIRECT, replan_at_unload=True
-)
+# How the antipodal mesh planner is executed: open jaws before planning, then
+# move straight onto the exact contacts.
+_REGRASP = GraspExecution(open_before_planning=True, approach=Approach.DIRECT)
 
 
 class _FakeGraspPlanner(GraspPlannerInterface):
@@ -589,35 +587,24 @@ class BehaviorsTest(absltest.TestCase):
     self.assertEmpty(planner.calls)
     self.robot.build_move_to_contact_task.assert_called()
 
-  def test_replanned_unload_can_touch_down_on_the_planned_grasp(self):
+  def test_direct_unload_without_open_before_planning_opens_after_planning(
+    self,
+  ):
     planner = _FakeGraspPlanner()
-    planner.execution = GraspExecution(replan_at_unload=True)
-    with mock.patch(
-      "src.behaviors.unload_machine.create_seated_approach_tasks",
-      wraps=create_seated_approach_tasks,
-    ) as seating:
-      unload_subtree = build_unload_machine_subtree(
-        robot=self.robot,
-        gripper=self.gripper,
-        machine=self.machine,
-        config=self.config,
-        grasp_planner=planner,
-      )
+    planner.execution = GraspExecution(
+      open_before_planning=False, approach=Approach.DIRECT
+    )
+    unload_subtree = build_unload_machine_subtree(
+      robot=self.robot,
+      gripper=self.gripper,
+      machine=self.machine,
+      config=self.config,
+      grasp_planner=planner,
+    )
 
     self.assertEqual(
       planner.calls[0]["grasp_frame_name"],
       f"{self.config.frames.grasp_frame}_unload",
-    )
-    args = seating.call_args.kwargs
-    self.assertEqual(
-      args["frame_name"], f"{self.config.frames.grasp_frame}_unload"
-    )
-    self.assertEqual(
-      args["approach_frames"],
-      [
-        self.config.frames.preplace_vise_frame,
-        f"{self.config.frames.pregrasp_frame}_unload",
-      ],
     )
     names = [c.name for c in unload_subtree.children]
     # Without `open_before_planning`, the gripper opens after planning.

@@ -29,7 +29,6 @@ MoveIt. It also sets three class attributes:
   | :--- | :--- |
   | `open_before_planning` | Opens the gripper before planning, for planners that check the open jaws against the part. Otherwise it opens after planning. |
   | `approach` | `TOUCHDOWN` seats the tool with a force-controlled touchdown and a short retract before closing. `DIRECT` moves linearly onto the grasp and closes there. |
-  | `replan_at_unload` | Plans a new grasp on the part in the machine instead of touching down at the vise frame. The return then places the part from its pose saved at the pick and the current grip. |
 
 - `gripper_kinds`: the kinds of `gripper.model` it supports, `parallel_jaw` by
   default.
@@ -38,20 +37,20 @@ MoveIt. It also sets three class attributes:
   deployment. A supervised hardware test needs that check in
   [`registry.py`](registry.py) removed.
 
-| Planner | `open_before_planning` | `approach` | `replan_at_unload` | Simulation only |
-| :--- | :--- | :--- | :--- | :--- |
-| `cuboid_center` | no | `TOUCHDOWN` | no | no |
-| `moveit` | no | `TOUCHDOWN` | no | no |
-| `antipodal_mesh` | yes | `DIRECT` | yes | yes |
+| Planner | `open_before_planning` | `approach` | Simulation only |
+| :--- | :--- | :--- | :--- |
+| `cuboid_center` | no | `TOUCHDOWN` | no |
+| `moveit` | no | `TOUCHDOWN` | no |
+| `antipodal_mesh` | yes | `DIRECT` | yes |
 
-With `replan_at_unload`, the unload plans into `grasp_unload` and
-`pre_grasp_unload`, so the infeed frames stay for the return. The pick saves
+For `DIRECT` planners, the machine-tending behaviours re-plan at the unload
+instead of touching down at the taught vise frame, writing into `grasp_unload`
+and `pre_grasp_unload` so the infeed frames stay for the return. The pick saves
 the part's pose relative to its grasp in `grasp_workpiece`, a child of `grasp`
 that follows the random return shift. Before the return, the tool targets
 become `world_T_tool = world_T_grasp_workpiece * part_T_tool` with the current
 grip, in `grasp_return` and `pre_grasp_return`. The return then uses the plain
-cycle standoff, since these targets are exact. The names follow the configured
-grasp frame names and are owned by
+cycle standoff, since these targets are exact. The names and workflow belong to
 [`src/behaviors/regrasp.py`](../behaviors/regrasp.py); planners never see them.
 
 ## Configuration

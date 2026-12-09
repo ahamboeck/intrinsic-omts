@@ -21,9 +21,9 @@ from src.behaviors.motions import (
   create_move_to_frame_task,
   create_seated_approach_tasks,
 )
-from src.behaviors.regrasp import unload_frames
+from src.behaviors.regrasp import needs_unload_regrasp, unload_frames
 from src.core.config import AppConfig
-from src.grasping.interface import Approach, GraspPlannerInterface
+from src.grasping.interface import GraspPlannerInterface
 from src.hardware.gripper import GripperInterface
 from src.hardware.machine import CncMachineInterface
 from src.hardware.robot import Robot
@@ -46,12 +46,12 @@ def build_unload_machine_subtree(
      exclusions.
   3. Approach `place_vise_frame` standoff (`LINEAR`), compliantly touch down to
      machined part along tool +Z (`config.unload_touchdown`), and execute
-     relative linear retract (`create_seated_approach_tasks`). Planners with
-     `GraspExecution.replan_at_unload` instead plan a grasp on the placed part
-     into separate unload frames (see `regrasp.unload_frames`), opening the
-     gripper as at the pick, and approach it through the unload pregrasp as
-     their `GraspExecution.approach` says. A direct approach lifts back to the
-     unload pregrasp before the retract.
+     relative linear retract (`create_seated_approach_tasks`). When
+     `regrasp.needs_unload_regrasp` is true (direct-approach planners), instead
+     plan a fresh grasp on the placed part into separate unload frames (see
+     `regrasp.unload_frames`), opening the gripper as at the pick, approach it
+     directly through the unload pregrasp, and lift back to the unload pregrasp
+     before retracting.
   4. Close gripper to grasp machined part and attach workpiece entity to
      gripper in the belief world.
   5. If `machine` is provided, open CNC vise to unclamp the grasped part.
@@ -64,8 +64,8 @@ def build_unload_machine_subtree(
       machine: Optional CNC machine controller adapter (`None` when cell has no
         CNC enclosure/vise).
       config: Validated application configuration dataclass.
-      grasp_planner: Optional grasp planner. It is only used here if its
-        `GraspExecution.replan_at_unload` is set; otherwise the unload touches
+      grasp_planner: Optional grasp planner. Used here when
+        `regrasp.needs_unload_regrasp` is true; otherwise the unload touches
         down at the vise frame.
 
   Returns:
@@ -102,16 +102,13 @@ def build_unload_machine_subtree(
   if machine is not None:
     tasks.append(machine.build_open_door_task(name="Open CNC Door"))
 
-  replan = (
-    grasp_planner is not None and grasp_planner.execution.replan_at_unload
-  )
-  direct = replan and grasp_planner.execution.approach is Approach.DIRECT
+  replan = needs_unload_regrasp(grasp_planner)
   # Plan into separate frames so the infeed frames stay for the return.
   grasp_frame_name, pregrasp_frame_name = unload_frames(config.frames)
   if replan:
-    execution = grasp_planner.execution
+    assert grasp_planner is not None
     open_task = gripper.build_open_task(name="Open Gripper for Unload")
-    if execution.open_before_planning:
+    if grasp_planner.execution.open_before_planning:
       tasks.append(open_task)
     tasks.append(
       grasp_planner.build_plan_grasp_task(
@@ -122,9 +119,8 @@ def build_unload_machine_subtree(
         name="Plan Unload Grasp",
       )
     )
-    if not execution.open_before_planning:
+    if not grasp_planner.execution.open_before_planning:
       tasks.append(open_task)
-  if direct:
     tasks.extend(
       [
         create_move_through_frames_task(
@@ -148,20 +144,6 @@ def build_unload_machine_subtree(
           task_name="Approach Unload Grasp",
         ),
       ]
-    )
-  elif replan:
-    tasks.extend(
-      create_seated_approach_tasks(
-        robot=robot,
-        frame_name=grasp_frame_name,
-        parent_object=parent_object,
-        touchdown=config.unload_touchdown,
-        config=config,
-        label="Unload Grasp",
-        approach_frames=[preplace_vise_frame_name, pregrasp_frame_name],
-        approach_motion_types=["LINEAR", "ANY"],
-        excluded_collision_pairs=vise_collision_pairs,
-      )
     )
   else:
     tasks.extend(
@@ -195,7 +177,7 @@ def build_unload_machine_subtree(
     machine_approach_frame_name,
   ]
   exit_motion_types = ["LINEAR", "ANY"]
-  if direct:
+  if replan:
     # Lift straight up off the planned contacts first.
     exit_frames.insert(0, pregrasp_frame_name)
     exit_motion_types.insert(0, "LINEAR")
