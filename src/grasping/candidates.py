@@ -131,7 +131,7 @@ def top_down_grasps(
   max_tilt_deg=10.0,
   edge_margin_m=0.005,
   friction_cone_deg=15.0,
-  num_samples=2000,
+  num_samples=4000,
   max_candidates=20,
   preferred_jaw_axis=(1.0, 0.0, 0.0),
   seed=42,
@@ -155,7 +155,7 @@ def top_down_grasps(
     edge_margin_m: Smallest height between either contact and the part's
       lowest or highest point.
     friction_cone_deg: Largest angle between the jaw axis and either normal.
-    num_samples: Surface points to sample.
+    num_samples: Side-face points to sample as contact candidates.
     max_candidates: Maximum number of distinct candidates to return.
     preferred_jaw_axis: World direction the tool x axis should be near, such as
       the current tool x axis, to avoid unnecessary wrist rotation.
