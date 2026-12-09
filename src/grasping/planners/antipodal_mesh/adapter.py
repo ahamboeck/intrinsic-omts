@@ -73,12 +73,10 @@ class AntipodalMeshGraspPlanner(GraspPlannerInterface):
   """Plans grasps on the workpiece's mesh with `antipodal_mesh_plan_grasp`."""
 
   # The skill checks the open jaws against the part and plans exact contacts,
-  # so the jaws open first and move straight onto the contacts. The unload
-  # plans again on the part where it was placed.
+  # so the jaws open first and move straight onto the contacts.
   execution = GraspExecution(
     open_before_planning=True,
     approach=Approach.DIRECT,
-    replan_at_unload=True,
   )
   simulation_only = True
 

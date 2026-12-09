@@ -361,11 +361,10 @@ class AntipodalMeshGraspPlannerTest(absltest.TestCase):
     super().setUp()
     self.config = load_app_config("configs/lab_bb_01/app_config.yaml")
 
-  def test_plans_exact_contacts_and_replans_at_the_unload(self):
+  def test_plans_exact_contacts_with_open_jaws(self):
     execution = adapter.AntipodalMeshGraspPlanner.execution
     self.assertTrue(execution.open_before_planning)
     self.assertIs(execution.approach, Approach.DIRECT)
-    self.assertTrue(execution.replan_at_unload)
     self.assertTrue(adapter.AntipodalMeshGraspPlanner.simulation_only)
 
   def test_requires_the_robot_object(self):

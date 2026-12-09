@@ -92,6 +92,7 @@ py_library(
     srcs = ["regrasp.py"],
     deps = [
         "//src/core:config",
+        "//src/grasping:interface",
         "//src/hardware:robot",
         "//src/utils:regrasp_frames",
         "//src/utils:script_utils",

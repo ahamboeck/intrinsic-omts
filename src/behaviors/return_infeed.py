@@ -24,6 +24,7 @@ from src.behaviors.motions import (
 )
 from src.behaviors.regrasp import (
   build_update_return_frames_task,
+  needs_unload_regrasp,
   return_frames,
 )
 from src.core.config import AppConfig
@@ -62,8 +63,9 @@ def build_return_to_infeed_subtree(
       robot: Robot controller adapter.
       gripper: End-effector gripper adapter.
       config: Validated application configuration dataclass.
-      grasp_planner: Optional grasp planner. Its
-        `GraspExecution.replan_at_unload` selects the grip-corrected placement.
+      grasp_planner: Optional grasp planner. When
+        `regrasp.needs_unload_regrasp` is true, selects grip-corrected
+        placement.
 
   Returns:
       Behavior tree sequence node executing infeed return.
@@ -114,7 +116,7 @@ def build_return_to_infeed_subtree(
     )
 
   touchdown = config.return_touchdown
-  if grasp_planner is not None and grasp_planner.execution.replan_at_unload:
+  if needs_unload_regrasp(grasp_planner):
     tasks.append(build_update_return_frames_task(robot, config))
     grasp_frame_name, pregrasp_frame_name = return_frames(config.frames)
     # The return targets are solved from the actual grip, so they need no

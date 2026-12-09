@@ -12,21 +12,33 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Frames and tasks for planners that re-plan the grasp at the unload.
+"""Frames and tasks for re-planning the grasp at the machine unload.
 
-With `GraspExecution.replan_at_unload`, the unload plans a new grasp into
-separate frames, so the infeed frames stay available for the return. The pick
-saves the part's pose relative to its grasp, and the return solves its tool
-targets from that saved pose and the current grip. Planners never see these
-frames; the behaviours derive them from the configured grasp frame names.
+When a planner uses `Approach.DIRECT`, the tool moves to exact planned contacts
+instead of force-searching at the taught vise frame. Because loading seats the
+part with a touchdown (and a part may settle after release), the unload
+behaviour plans a fresh grasp on the part where it sits into separate frames,
+leaving the infeed frames intact for the return. The pick saves the part's pose
+relative to its infeed grasp, and the return solves its tool targets from that
+saved pose and the current grip. Planners never see these frames or know about
+the unload workflow; the behaviours own both.
 """
 
 from intrinsic.solutions import behavior_tree as bt
 
 from src.core.config import AppConfig, FramesConfig
+from src.grasping.interface import Approach, GraspPlannerInterface
 from src.hardware.robot import Robot
 from src.utils import regrasp_frames
 from src.utils.script_utils import create_python_script
+
+
+def needs_unload_regrasp(grasp_planner: GraspPlannerInterface | None) -> bool:
+  """True when the machine-tending behaviours should re-plan at the unload."""
+  return (
+    grasp_planner is not None
+    and grasp_planner.execution.approach is Approach.DIRECT
+  )
 
 
 def unload_frames(frames: FramesConfig) -> tuple[str, str]:

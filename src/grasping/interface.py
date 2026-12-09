@@ -47,23 +47,17 @@ class Approach(enum.Enum):
 
 @dataclasses.dataclass(frozen=True)
 class GraspExecution:
-  """How the behaviours use a planner's grasps.
+  """How the behaviours execute a planner's grasp.
 
   Attributes:
       open_before_planning: Opens the gripper before planning, for planners
         that check the open gripper against the part. Otherwise the gripper
         opens after planning.
-      approach: How the tool moves onto the grasp, at the pick and, when
-        `replan_at_unload` is set, at the unload.
-      replan_at_unload: Plans a new grasp on the part in the machine instead of
-        touching down at the vise frame. The grip can then differ from the
-        pick, so the return places the part from its saved infeed pose and the
-        current grip.
+      approach: How the tool moves from the pregrasp onto the grasp.
   """
 
   open_before_planning: bool = False
   approach: Approach = Approach.TOUCHDOWN
-  replan_at_unload: bool = False
 
 
 @dataclasses.dataclass(frozen=True)

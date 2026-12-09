@@ -20,7 +20,10 @@ from src.behaviors.motions import (
   create_move_to_frame_task,
   create_seated_approach_tasks,
 )
-from src.behaviors.regrasp import build_save_workpiece_pose_task
+from src.behaviors.regrasp import (
+  build_save_workpiece_pose_task,
+  needs_unload_regrasp,
+)
 from src.core.config import AppConfig
 from src.core.infeed import InfeedMode, InfeedStrategy, PerceptionInfeedStrategy
 from src.grasping.interface import (
@@ -52,9 +55,9 @@ def build_pick_from_infeed_subtree(
      and run the perception pipeline, which updates the workpiece pose.
   3. If `grasp_planner` is provided, plan the grasp on the workpiece and write
      `pre_grasp`/`grasp`. The gripper opens before planning if the planner's
-     `GraspExecution.open_before_planning` is set, otherwise after. Planners
-     that re-plan at the unload also get the part's pose saved relative to the
-     grasp, for the return.
+     `GraspExecution.open_before_planning` is set, otherwise after. When the
+     unload will re-plan (`regrasp.needs_unload_regrasp`), also save the part's
+     pose relative to the grasp for the return.
   4. Move tool to `pre_grasp` (`ANY`).
   5. Approach `grasp` as the planner's `GraspExecution.approach` says: a
      compliant touchdown along tool +Z (`config.pick_touchdown`) followed by a
@@ -131,7 +134,7 @@ def build_pick_from_infeed_subtree(
         pregrasp_frame_name=pregrasp_frame_name,
       )
     )
-    if execution.replan_at_unload:
+    if needs_unload_regrasp(grasp_planner):
       tasks.append(build_save_workpiece_pose_task(robot, config))
   if not execution.open_before_planning:
     tasks.append(open_task)
